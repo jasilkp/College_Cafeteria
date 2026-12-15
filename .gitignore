@@ -1,0 +1,65 @@
+# ----- Build output -----
+target/
+data/
+build/
+out/
+*.class
+*.jar
+*.war
+*.ear
+
+# ----- Maven -----
+.mvn/wrapper/maven-wrapper.jar
+!.mvn/wrapper/maven-wrapper.properties
+
+# ----- Gradle (if used) -----
+.gradle/
+gradle/
+
+# ----- IDE: IntelliJ IDEA -----
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# ----- IDE: Eclipse -----
+.classpath
+.project
+.settings/
+bin/
+
+# ----- IDE: VS Code -----
+.vscode/
+
+# ----- IDE: NetBeans -----
+nbproject/
+nbbuild/
+nbdist/
+nb-configuration.xml
+
+# ----- OS files -----
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ----- Environment / Secrets -----
+.env
+.env.*
+*.env
+application-local.properties
+application-local.yml
+
+# ----- Logs -----
+*.log
+logs/
+
+# ----- Docker -----
+docker-compose.override.yml
+
+# ----- Misc -----
+*.swp
+*.swo
+*~
+.neon
+node_modules/
+dist/

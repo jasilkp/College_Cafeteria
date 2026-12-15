@@ -1,0 +1,12 @@
+Food photos used on the student menu
+
+masala-dosa.jpg
+Photo by Zoshua Colah: https://unsplash.com/photos/a-delicious-dosa-is-served-with-sides-3qHDm3IQCUs
+
+paneer-rice-bowl.jpg
+Photo by Kalyani Akella: https://unsplash.com/photos/a-metal-bowl-filled-with-food-next-to-a-bowl-of-rice-vgTntT8PmIM
+
+fresh-lime-soda.jpg
+Photo by Chen Wen-Yu: https://unsplash.com/photos/a-glass-of-soda-with-a-lime-slice-on-a-napkin-_dnP88qJBYo
+
+Photos are served from local project assets and are free to use under the Unsplash License.
