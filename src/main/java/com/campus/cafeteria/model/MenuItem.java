@@ -54,4 +54,8 @@ public class MenuItem {
     /** The date on which this item appears on the menu */
     @Column(name = "menu_date")
     private LocalDate menuDate;
+
+    /** Optional image URL or resized data URI for displaying the dish photo */
+    @Column(name = "image_url", columnDefinition = "TEXT")
+    private String imageUrl;
 }

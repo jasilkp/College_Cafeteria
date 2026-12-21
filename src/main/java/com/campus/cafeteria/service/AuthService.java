@@ -10,6 +10,7 @@ import com.campus.cafeteria.repository.UserRepository;
 import com.campus.cafeteria.security.JwtService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,6 +29,9 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+
+    @Value("${campusbite.admin.email:admin@campus.edu}")
+    private String defaultAdminEmail;
 
     /**
      * Register a new user account.
@@ -78,15 +82,17 @@ public class AuthService {
      * @throws AuthenticationException if credentials are invalid
      */
     public AuthResponse login(LoginRequest request) {
-        log.info("Login attempt for email: {}", request.getEmail());
+        String identifier = request.getEmail() == null ? "" : request.getEmail().trim();
+        String lookupEmail = "admin".equalsIgnoreCase(identifier) ? defaultAdminEmail : identifier;
+        log.info("Login attempt for: {}", identifier);
 
         // Find user by email
-        User user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new AuthenticationException("Invalid email or password"));
+        User user = userRepository.findByEmail(lookupEmail)
+                .orElseThrow(() -> new AuthenticationException("Invalid username/email or password"));
 
         // Verify the provided password against the stored hash
         if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
-            throw new AuthenticationException("Invalid email or password");
+            throw new AuthenticationException("Invalid username/email or password");
         }
 
         log.info("User authenticated successfully: {}", user.getEmail());

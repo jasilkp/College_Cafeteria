@@ -21,6 +21,7 @@ import java.util.List;
 public class OrderResponse {
 
     private Long id;
+    private String customerName;
     private List<OrderItemResponse> items;
     private OrderStatus status;
     private String digitalToken;

@@ -6,6 +6,7 @@ import com.campus.cafeteria.exception.InvalidOrderStateException;
 import com.campus.cafeteria.exception.ResourceNotFoundException;
 import com.campus.cafeteria.model.*;
 import com.campus.cafeteria.model.enums.OrderStatus;
+import org.springframework.security.access.AccessDeniedException;
 import com.campus.cafeteria.repository.InventoryRepository;
 import com.campus.cafeteria.repository.MenuItemRepository;
 import com.campus.cafeteria.repository.OrderRepository;
@@ -76,9 +77,10 @@ public class OrderService {
                         "Menu item '" + menuItem.getName() + "' is currently unavailable");
             }
 
-            // 2. Check inventory for this item on today's date
-            Inventory inventory = inventoryRepository.findByMenuItemIdAndDate(
-                            menuItem.getId(), today)
+            // 2. Lock and check inventory for this item's menu date (falls back to today)
+            LocalDate inventoryDate = menuItem.getMenuDate() != null ? menuItem.getMenuDate() : today;
+            Inventory inventory = inventoryRepository.findByMenuItemIdAndDateForUpdate(
+                            menuItem.getId(), inventoryDate)
                     .orElseThrow(() -> new InsufficientInventoryException(
                             menuItem.getName(), itemRequest.getQuantity(), 0));
 
@@ -138,11 +140,21 @@ public class OrderService {
      * @return the order details
      * @throws ResourceNotFoundException if the order is not found
      */
+    @Transactional(readOnly = true)
     public OrderResponse getOrderById(Long orderId) {
+        return getOrderById(orderId, null, true);
+    }
+
+    @Transactional(readOnly = true)
+    public OrderResponse getOrderById(Long orderId, Long requesterUserId, boolean isAdmin) {
         log.info("Fetching order with id: {}", orderId);
 
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Order", orderId));
+
+        if (!isAdmin && (requesterUserId == null || !order.getUser().getId().equals(requesterUserId))) {
+            throw new AccessDeniedException("You do not have permission to view this order.");
+        }
 
         return mapToResponse(order);
     }
@@ -153,6 +165,7 @@ public class OrderService {
      * @param userId the user's ID
      * @return list of the user's orders
      */
+    @Transactional(readOnly = true)
     public List<OrderResponse> getUserOrders(Long userId) {
         log.info("Fetching all orders for user id: {}", userId);
 
@@ -208,6 +221,7 @@ public class OrderService {
      * @return the order details
      * @throws ResourceNotFoundException if no order matches the token
      */
+    @Transactional(readOnly = true)
     public OrderResponse getOrderByToken(String token) {
         Order order = findOrderByToken(token);
         return mapToResponse(order);
@@ -266,27 +280,41 @@ public class OrderService {
      */
     @Transactional
     public OrderResponse cancelOrder(Long orderId, Long userId) {
-        log.info("Cancelling order {} for user {}", orderId, userId);
+        return cancelOrder(orderId, userId, false);
+    }
+
+    @Transactional
+    public OrderResponse cancelOrder(Long orderId, Long userId, boolean isAdmin) {
+        log.info("Cancelling order {} for user {} (admin={})", orderId, userId, isAdmin);
 
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Order", orderId));
 
-        // Verify the order belongs to the requesting user
-        if (!order.getUser().getId().equals(userId)) {
+        // Verify the order belongs to the requesting user unless caller is an admin
+        if (!isAdmin && !order.getUser().getId().equals(userId)) {
             throw new InvalidOrderStateException("You can only cancel your own orders");
         }
 
-        // Only PLACED orders can be cancelled
-        if (order.getStatus() != OrderStatus.PLACED) {
+        if (isAdmin) {
+            if (order.getStatus() == OrderStatus.PICKED_UP || order.getStatus() == OrderStatus.CANCELLED) {
+                throw new InvalidOrderStateException(
+                        "Cannot cancel order with status: " + order.getStatus() + ".");
+            }
+        } else if (order.getStatus() != OrderStatus.PLACED) {
             throw new InvalidOrderStateException(
                     "Cannot cancel order with status: " + order.getStatus()
                             + ". Only orders with PLACED status can be cancelled.");
         }
 
         // Restore inventory for each order item
-        LocalDate today = LocalDate.now();
+        LocalDate fallbackDate = order.getCreatedAt() != null
+                ? order.getCreatedAt().toLocalDate()
+                : LocalDate.now();
         for (OrderItem item : order.getOrderItems()) {
-            inventoryRepository.findByMenuItemIdAndDate(item.getMenuItem().getId(), today)
+            LocalDate inventoryDate = item.getMenuItem().getMenuDate() != null
+                    ? item.getMenuItem().getMenuDate()
+                    : fallbackDate;
+            inventoryRepository.findByMenuItemIdAndDate(item.getMenuItem().getId(), inventoryDate)
                     .ifPresent(inventory -> {
                         inventory.setQuantityAvailable(
                                 inventory.getQuantityAvailable() + item.getQuantity());
@@ -323,6 +351,7 @@ public class OrderService {
 
         return OrderResponse.builder()
                 .id(order.getId())
+                .customerName(order.getUser() != null ? order.getUser().getName() : null)
                 .items(itemResponses)
                 .status(order.getStatus())
                 .digitalToken(order.getDigitalToken())

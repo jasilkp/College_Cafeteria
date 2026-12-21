@@ -47,5 +47,8 @@ public class MenuItemRequest {
     /** Initial stock for the item's menu date; omitted by older API clients. */
     @Min(value = 0, message = "Initial quantity cannot be negative")
     private Integer initialQuantity;
+
+    /** Optional photo URL, local asset path, or base64 data URI. */
+    private String imageUrl;
 }
 

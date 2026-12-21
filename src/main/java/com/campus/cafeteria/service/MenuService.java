@@ -7,6 +7,7 @@ import com.campus.cafeteria.model.MenuItem;
 import com.campus.cafeteria.model.Inventory;
 import com.campus.cafeteria.repository.InventoryRepository;
 import com.campus.cafeteria.repository.MenuItemRepository;
+import com.campus.cafeteria.repository.OrderItemRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -27,6 +28,7 @@ public class MenuService {
 
     private final MenuItemRepository menuItemRepository;
     private final InventoryRepository inventoryRepository;
+    private final OrderItemRepository orderItemRepository;
 
     /**
      * Get all available menu items for today's date.
@@ -75,6 +77,7 @@ public class MenuService {
                 .category(request.getCategory())
                 .available(request.getAvailable())
                 .menuDate(request.getMenuDate())
+                .imageUrl(normalizeImageUrl(request.getImageUrl()))
                 .build();
 
         MenuItem saved = menuItemRepository.save(menuItem);
@@ -109,6 +112,7 @@ public class MenuService {
         menuItem.setCategory(request.getCategory());
         menuItem.setAvailable(request.getAvailable());
         menuItem.setMenuDate(request.getMenuDate());
+        menuItem.setImageUrl(normalizeImageUrl(request.getImageUrl()));
 
         MenuItem updated = menuItemRepository.save(menuItem);
         log.info("Menu item updated successfully: {}", updated.getId());
@@ -126,12 +130,22 @@ public class MenuService {
     public void deleteMenuItem(Long id) {
         log.info("Deleting menu item with id: {}", id);
 
-        if (!menuItemRepository.existsById(id)) {
-            throw new ResourceNotFoundException("MenuItem", id);
-        }
+        MenuItem menuItem = menuItemRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("MenuItem", id));
 
-        menuItemRepository.deleteById(id);
-        log.info("Menu item deleted successfully: {}", id);
+        // Remove associated inventory rows first to avoid foreign key errors
+        inventoryRepository.deleteByMenuItemId(id);
+
+        if (orderItemRepository.existsByMenuItemId(id)) {
+            // Preserve past order history while removing the dish from active menus
+            menuItem.setAvailable(false);
+            menuItem.setMenuDate(null);
+            menuItemRepository.save(menuItem);
+            log.info("Menu item {} has past orders; archived and removed from active menu", id);
+        } else {
+            menuItemRepository.delete(menuItem);
+            log.info("Menu item deleted successfully: {}", id);
+        }
     }
 
     /**
@@ -141,6 +155,10 @@ public class MenuService {
      * @return the mapped response DTO
      */
     private MenuItemResponse mapToResponse(MenuItem menuItem) {
+        Integer quantityAvailable = menuItem.getMenuDate() == null ? 0
+                : inventoryRepository.findByMenuItemIdAndDate(menuItem.getId(), menuItem.getMenuDate())
+                        .map(Inventory::getQuantityAvailable)
+                        .orElse(0);
         return MenuItemResponse.builder()
                 .id(menuItem.getId())
                 .name(menuItem.getName())
@@ -149,7 +167,17 @@ public class MenuService {
                 .category(menuItem.getCategory())
                 .available(menuItem.isAvailable())
                 .menuDate(menuItem.getMenuDate())
+                .imageUrl(menuItem.getImageUrl())
+                .quantityAvailable(quantityAvailable)
                 .build();
+    }
+
+    private String normalizeImageUrl(String imageUrl) {
+        if (imageUrl == null) {
+            return null;
+        }
+        String trimmed = imageUrl.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 }
 

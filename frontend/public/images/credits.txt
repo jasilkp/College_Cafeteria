@@ -10,3 +10,11 @@ fresh-lime-soda.jpg
 Photo by Chen Wen-Yu: https://unsplash.com/photos/a-glass-of-soda-with-a-lime-slice-on-a-napkin-_dnP88qJBYo
 
 Photos are served from local project assets and are free to use under the Unsplash License.
+
+
+Additional default menu photos (Wikimedia Commons):
+- appam.jpg — File:Appam (hoppers) from Kerala, India.jpg (https://commons.wikimedia.org/wiki/File:Appam_(hoppers)_from_Kerala,_India.jpg)
+- chicken-curry.jpg — File:Kerala Chicken Curry.jpg (https://commons.wikimedia.org/wiki/File:Kerala_Chicken_Curry.jpg)
+- veg-curry.jpg — File:South Indian Mixed Vegetable Curry.JPG (https://commons.wikimedia.org/wiki/File:South_Indian_Mixed_Vegetable_Curry.JPG)
+- porotta.jpg — File:Parotta from Kerala.jpg (https://commons.wikimedia.org/wiki/File:Parotta_from_Kerala.jpg)
+- idli.jpg — File:Idli-Sambhar-Coconut chutney.jpg (https://commons.wikimedia.org/wiki/File:Idli-Sambhar-Coconut_chutney.jpg)

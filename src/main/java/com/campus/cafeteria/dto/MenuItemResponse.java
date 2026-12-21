@@ -26,5 +26,7 @@ public class MenuItemResponse {
     private FoodCategory category;
     private Boolean available;
     private LocalDate menuDate;
+    private String imageUrl;
+    private Integer quantityAvailable;
 }
 

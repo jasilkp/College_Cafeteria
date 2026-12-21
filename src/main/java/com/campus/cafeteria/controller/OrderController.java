@@ -75,10 +75,14 @@ public class OrderController {
      * @return the order details
      */
     @GetMapping("/{id}")
-    @Operation(summary = "Get order by ID", description = "Retrieves a specific order by its ID")
+    @Operation(summary = "Get order by ID", description = "Retrieves a specific order by its ID (admin or order owner)")
     public ResponseEntity<OrderResponse> getOrderById(
             @Parameter(description = "Order ID") @PathVariable Long id) {
-        OrderResponse response = orderService.getOrderById(id);
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        boolean isAdmin = authentication.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+        Long userId = getAuthenticatedUserId();
+        OrderResponse response = orderService.getOrderById(id, userId, isAdmin);
         return ResponseEntity.ok(response);
     }
 
@@ -134,8 +138,11 @@ public class OrderController {
     @Operation(summary = "Cancel order", description = "Cancels an order (admin or order owner)")
     public ResponseEntity<Void> cancelOrder(
             @Parameter(description = "Order ID") @PathVariable Long id) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        boolean isAdmin = authentication.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
         Long userId = getAuthenticatedUserId();
-        orderService.cancelOrder(id, userId);
+        orderService.cancelOrder(id, userId, isAdmin);
         return ResponseEntity.noContent().build();
     }
 
