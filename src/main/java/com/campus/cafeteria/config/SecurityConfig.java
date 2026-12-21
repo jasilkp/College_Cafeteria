@@ -52,6 +52,19 @@ public class SecurityConfig {
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 // Endpoint authorization rules
                 .authorizeHttpRequests(auth -> auth
+                        // Public: bundled React frontend & static assets
+                        .requestMatchers(
+                                "/",
+                                "/index.html",
+                                "/assets/**",
+                                "/images/**",
+                                "/favicon.ico",
+                                "/*.js",
+                                "/*.css",
+                                "/*.png",
+                                "/*.jpg",
+                                "/*.svg"
+                        ).permitAll()
                         // Public: authentication endpoints
                         .requestMatchers("/api/auth/**").permitAll()
                         // Public: browsing the menu (GET only)

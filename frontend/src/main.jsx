@@ -11,7 +11,7 @@ import './admin-menu.css'
 import './student.css'
 import './pickup.css'
 
-const API = import.meta.env.VITE_API_URL || 'http://localhost:8080'
+const API = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:8080' : '')
 const ADMIN_ORDER_STEPS = { PLACED: ['CONFIRMED'], CONFIRMED: ['PREPARING'], PREPARING: ['READY'] }
 const ADMIN_NEXT_ACTION = {
   PLACED: { status: 'CONFIRMED', label: 'Confirm order' },
